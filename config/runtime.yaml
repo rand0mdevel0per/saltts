@@ -1,0 +1,40 @@
+# SalTTS Runtime Configuration
+
+# Device Configuration
+device:
+  type: "cuda"  # Options: cuda, cpu, mps
+  gpu_id: 0
+  mixed_precision: true
+  compile_mode: false  # torch.compile (requires PyTorch 2.0+)
+
+# Threading Configuration
+threading:
+  num_workers: 4
+  prefetch_factor: 2
+  pin_memory: true
+
+# Inference Configuration
+inference:
+  batch_size: 1
+  streaming_mode: true
+  chunk_size: 3  # tokens per chunk
+  max_latency_ms: 300
+  enable_kv_cache: true
+
+# Memory Management
+memory:
+  max_cache_size_mb: 2048
+  clear_cache_interval: 100  # batches
+
+# Logging
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  format: "json"
+  output_dir: "logs"
+
+# Monitoring
+monitoring:
+  enable_prometheus: true
+  prometheus_port: 9090
+  log_latency: true
+  log_quality_metrics: false

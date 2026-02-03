@@ -1,0 +1,174 @@
+# SalTTS Model Architecture Configuration
+
+# Stream Transformer Configuration
+stream_transformer:
+  num_layers: 12
+  hidden_dim: 512
+  num_heads: 8
+  ff_dim: 2048
+  dropout: 0.1
+  max_seq_len: 512
+  kv_cache_size: 512
+  chunk_size: 3  # 1-5 tokens
+  lookahead: 3
+  cross_attention: true
+
+# Side Processor Configuration
+side_processor:
+  input_dim: 896  # emb1 (384) + emb2 (512)
+  hidden_dims: [512, 256]
+  output_dim: 128
+  activation: "relu"
+  use_layer_norm: true
+
+# Aux Config Generator Configuration
+aux_config_generator:
+  embedding_dim: 512  # emb3 dimension
+  context_dim: 256
+  output_dim: 128
+  num_layers: 3
+
+# Mixer Configuration
+mixer:
+  cfg_dim: 512  # from Stream Transformer
+  side_dim: 128  # from Side Processor
+  aux_dim: 128  # from Aux Config Generator
+  output_dim: 256
+  gate_type: "sigmoid"
+  fxaa:
+    enabled: true
+    bilateral_sigma_spatial: 2.0
+    bilateral_sigma_range: 0.1
+    edge_threshold: 0.3
+
+# Generator A Configuration (Neural Acoustic Models)
+generator_a:
+  type: "flow"  # Options: flow, diffusion, gan
+
+  # Flow-based (Glow-TTS variant) - RECOMMENDED
+  flow:
+    num_flows: 12
+    hidden_channels: 256
+    kernel_size: 5
+    dilation_rate: 1
+    num_layers: 4
+    dropout: 0.05
+    split_channels: true
+
+  # Diffusion-based
+  diffusion:
+    num_steps: 10
+    beta_schedule: "linear"
+    beta_start: 0.0001
+    beta_end: 0.02
+    unet:
+      channels: [128, 256, 512, 512]
+      num_res_blocks: 2
+      attention_levels: [2, 3]
+      dropout: 0.1
+    solver: "dpm_solver_pp"
+
+  # GAN-based (HiFi-GAN variant)
+  gan:
+    generator:
+      upsample_rates: [8, 8, 2, 2]
+      upsample_kernel_sizes: [16, 16, 4, 4]
+      upsample_initial_channel: 512
+      resblock_kernel_sizes: [3, 7, 11]
+      resblock_dilation_sizes: [[1, 3, 5], [1, 3, 5], [1, 3, 5]]
+    discriminator:
+      periods: [2, 3, 5, 7, 11]
+      use_spectral_norm: false
+
+  # Shared conditioning
+  conditioning:
+    prosody_dim: 256
+    speaker_embed_dim: 256
+    emotion_embed_dim: 128
+    film_layers: true
+
+# Generator B Configuration (Parametric Synthesis)
+generator_b:
+  # F0 Predictor
+  f0_predictor:
+    input_dim: 256
+    hidden_dim: 256
+    num_layers: 2
+    dropout: 0.1
+    f0_min: 80.0
+    f0_max: 600.0
+
+  # Spectral Envelope Predictor
+  sp_predictor:
+    input_dim: 256
+    channels: [128, 256, 512]
+    kernel_sizes: [5, 5, 5]
+    output_dim: 513  # FFT size / 2 + 1
+
+  # Aperiodicity Predictor
+  ap_predictor:
+    input_dim: 256
+    hidden_dims: [256, 256]
+    output_dim: 513
+
+  # WORLD Vocoder
+  world:
+    sample_rate: 24000
+    frame_period: 5.0  # ms
+    fft_size: 1024
+
+# Post-Processing Configuration
+postprocessing:
+  # Algorithm Processing 1
+  algo_proc_1:
+    declicking:
+      enabled: true
+      median_filter_size: 3
+    spectral_gating:
+      enabled: true
+      snr_threshold_db: 20.0
+      smoothing_time: 0.02
+    compression:
+      enabled: true
+      ratio: 3.0
+      threshold_dbfs: -20.0
+      attack_ms: 5.0
+      release_ms: 50.0
+
+  # Model Processing (Neural Enhancement)
+  model_proc:
+    enabled: true
+    wavenet:
+      num_layers: 6
+      channels: 128
+      kernel_size: 3
+      dilation_base: 2
+    bandwidth_extension:
+      input_sr: 8000
+      output_sr: 16000
+
+  # Algorithm Processing 2
+  algo_proc_2:
+    hard_limiter:
+      enabled: true
+      threshold: 0.95
+    dc_removal:
+      enabled: true
+      highpass_cutoff: 20.0
+    edge_fading:
+      enabled: true
+      fade_duration_ms: 2.0
+
+# Audio Configuration
+audio:
+  sample_rate: 24000
+  hop_length: 256
+  win_length: 1024
+  n_fft: 1024
+  n_mels: 80
+  fmin: 0
+  fmax: 8000
+  normalize: true
+  trim_silence: true
+  ref_db: 20.0
+  max_db: 100.0

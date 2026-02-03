@@ -1,0 +1,37 @@
+# SalTTS NMDB Channel Configuration
+
+# NMDB Connection (Unix Socket)
+connection:
+  socket_dir: "/tmp/nmdb"  # Directory containing socket files
+  reconnect_interval_ms: 1000
+  max_retries: 3
+
+# Channel 1: Text Input (Primary)
+channel1:
+  name: "text1"
+  socket: "text1.sock"
+  type: "text"
+  embedding_dim: 384  # e.g., from sentence-transformers
+  priority: "high"
+
+# Channel 2: Text Input (Secondary/Context)
+channel2:
+  name: "text2"
+  socket: "text2.sock"
+  type: "text"
+  embedding_dim: 512  # e.g., from larger model
+  priority: "medium"
+
+# Channel 3: Binary Control Data
+channel3:
+  name: "data3"
+  socket: "data3.sock"
+  type: "binary"
+  embedding_dim: 512
+  priority: "low"
+
+# Streaming Configuration
+streaming:
+  poll_interval_ms: 50
+  enable_batching: false
+  timeout_seconds: 5.0
